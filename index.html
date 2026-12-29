@@ -28,6 +28,11 @@ small,.muted,summary,footer{color:var(--muted);font-size:13px}
 .shell{max-width:1580px;margin:auto;display:grid;grid-template-columns:246px 1fr}
 nav{height:calc(100dvh - 70px);overflow:auto;padding:26px 15px 32px 22px;position:sticky;top:0}
 nav input{width:100%;margin:12px 0}
+.books{display:flex;gap:6px;margin-bottom:8px}
+.books a,#citation a{color:#006452;font-weight:600;text-underline-offset:3px}
+.books a{flex:1;padding:8px 0;border:1px solid var(--line);border-radius:8px;background:white;text-align:center;font-size:13px;text-decoration:none}
+.books a:hover,#citation a:hover{background:var(--pale)}
+#citation a{display:inline-block;padding:2px 0}
 nav summary{font-weight:650;padding:10px 0;font-size:14px}
 nav summary span{float:right;font-weight:400}
 nav button{padding:8px 9px;width:100%;text-align:left;justify-content:space-between;font-size:13px;font-weight:480;border:0;background:none}
@@ -150,6 +155,10 @@ footer{padding:18px 0;font-size:12px;line-height:1.8}
 <nav id="nav">
   <div class="between"><strong>Feladatok · 66</strong><button id="closeNav" aria-label="Bezárás">✕</button></div>
   <input id="filter" type="search" placeholder="Keresés címre, jelre…" aria-label="Feladat keresése">
+  <div class="books" role="group" aria-label="Munkafüzetek">
+    <a href="https://elte-university-study-hub.github.io/algo2-gyakorlo/zh1.pdf" target="_blank" rel="noopener noreferrer" aria-label="ZH1 munkafüzet, PDF">ZH1 · PDF ↗</a>
+    <a href="https://elte-university-study-hub.github.io/algo2-gyakorlo/zh2.pdf" target="_blank" rel="noopener noreferrer" aria-label="ZH2 munkafüzet megoldásokkal, PDF">ZH2 · PDF ↗</a>
+  </div>
   <div id="catalog"></div>
   <button id="random" style="margin-top:14px">⤨ Véletlen feladat</button>
 </nav>
@@ -1989,11 +1998,11 @@ register(2,[
   ['9 10',12,32],['T3a T3b',13,33],['11a 11b',14,34],['T3c',15,35],
   ['12 13',16,36],['12b',17,37],['T3',18,38],['14a 14b 15',19,39],['T4a T4b T4c',20,40]
 ])
-function workbook(ex){
+function workbook(ex,format=(_book,_page,text)=>text){
   const {page,solution,combined}=pages[ex.key]
-  const locations=[(ex.book===1?'I.':'Egyesített')+' füzet '+page+'. o.']
-  if(combined)locations.push('Egyesített füzet '+combined+'. o.')
-  if(solution)locations.push('Megoldás '+solution+'. o.')
+  const locations=[format(ex.book,page,(ex.book===1?'I.':'Egyesített')+' füzet '+page+'. o.')]
+  if(combined)locations.push(format(2,combined,'Egyesített füzet '+combined+'. o.'))
+  if(solution)locations.push(format(combined?2:ex.book,solution,'Megoldás '+solution+'. o.'))
   return locations.join(' · ')
 }
 const refs={
@@ -2170,6 +2179,10 @@ function catalog(){
     return !found.length?'':`<details ${query||ids.includes(current.key)?'open':''}><summary>${name} <span>${found.length}</span></summary>${join(found,ex=>`<button data-key="${ex.key}" class="${ex.key===current.key?'on':''}">${title(ex)}<small>${code(ex)}</small></button>`)}</details>`
   })||'Nincs ilyen feladat.'
 }
+function workbookLink(book,page,text){
+  const url='https://elte-university-study-hub.github.io/algo2-gyakorlo/zh'+book+'.pdf#page='+page
+  return '<a href="'+url+'" target="_blank" rel="noopener noreferrer" title="ZH'+book+' · PDF · '+page+'. oldal">'+esc(text)+'</a>'
+}
 function selectTask(key,step=0,variant=current?.variant){
   pause();current=(variant==='exam'?variants:bank).get(key);frames=makeFrames(current);index=Math.min(step,frames.length-1)
   $('nav').classList.remove('open');$('filter').value='';catalog()
@@ -2179,7 +2192,7 @@ function selectTask(key,step=0,variant=current?.variant){
     const on=id===current.variant
     $(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',String(on))
   }
-  $('citation').textContent=(current.variant==='exam'?'Eredeti példa · ':'')+workbook(current)
+  $('citation').innerHTML=(current.variant==='exam'?'Eredeti példa · ':'')+workbook(current,workbookLink)
   const references=[...new Set(taskAlgs(current).map(reference))].join(' / ')
   $('bibliography').textContent=references
   mode(testing);window.scrollTo(0,0)
